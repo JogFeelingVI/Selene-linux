@@ -221,16 +221,120 @@ class _CustomHudWrapperState extends State<CustomHudWrapper> {
     bool isBuffering,
     Duration bufferDur,
   ) {
-    // 轨道信息安全检测：尝试从 media_kit 获取当前音轨和字幕轨语言
-    String audioTrackInfo = "未知";
-    String subtitleTrackInfo = "无";
+    String audioTrackInfo = "无音轨";
+    String subtitleTrackInfo = "无字幕";
+
+    // 用于检测元数据字段是否含有实质性内容的辅助函数
+    bool isNotEmpty(String? str) {
+      if (str == null) return false;
+      final trimmed = str.trim();
+      return trimmed.isNotEmpty && trimmed.toLowerCase() != 'und';
+    }
+
     try {
-      final audioTrack = player.state.track.audio;
-      final subTrack = player.state.track.subtitle;
-      audioTrackInfo = audioTrack.title ?? audioTrack.language ?? "未知";
-      subtitleTrackInfo = subTrack.title ?? subTrack.language ?? "无";
+      final state = player.state;
+      final trackObj = state.track;
+
+      if (trackObj != null) {
+        final audioTrack = trackObj.audio;
+        final subTrack = trackObj.subtitle;
+
+        // 1. 解析音轨信息
+        if (audioTrack != null) {
+          if (audioTrack.id != 'no') {
+            final String? title = audioTrack.title;
+            final String? lang = audioTrack.language;
+            final String id = audioTrack.id.toString();
+
+            if (isNotEmpty(title) || isNotEmpty(lang)) {
+              final parts = [
+                if (isNotEmpty(title)) title!.trim(),
+                if (isNotEmpty(lang)) '[$lang]',
+              ];
+              audioTrackInfo = parts.join(' ');
+            } else {
+              // 针对自动选择(auto)音轨状态，尝试从可用列表中读取实际对应的第一条物理轨
+              if (id == 'auto') {
+                try {
+                  final List<dynamic> availableAudio = state.tracks.audio;
+                  final realTracks = availableAudio.where((t) => t.id != 'no' && t.id != 'auto').toList();
+                  if (realTracks.isNotEmpty) {
+                    final realTrack = realTracks.first;
+                    final String? rTitle = realTrack.title;
+                    final String? rLang = realTrack.language;
+                    if (isNotEmpty(rTitle) || isNotEmpty(rLang)) {
+                      final parts = [
+                        if (isNotEmpty(rTitle)) rTitle!.trim(),
+                        if (isNotEmpty(rLang)) '[$rLang]',
+                      ];
+                      audioTrackInfo = "${parts.join(' ')} (自动)";
+                    } else {
+                      audioTrackInfo = "默认音轨 (ID: ${realTrack.id})";
+                    }
+                  } else {
+                    audioTrackInfo = "自动选择";
+                  }
+                } catch (_) {
+                  audioTrackInfo = "自动选择";
+                }
+              } else {
+                audioTrackInfo = "音轨 $id";
+              }
+            }
+          } else {
+            audioTrackInfo = "无音轨";
+          }
+        }
+
+        // 2. 解析字幕轨信息
+        if (subTrack != null) {
+          if (subTrack.id != 'no') {
+            final String? title = subTrack.title;
+            final String? lang = subTrack.language;
+            final String id = subTrack.id.toString();
+
+            if (isNotEmpty(title) || isNotEmpty(lang)) {
+              final parts = [
+                if (isNotEmpty(title)) title!.trim(),
+                if (isNotEmpty(lang)) '[$lang]',
+              ];
+              subtitleTrackInfo = parts.join(' ');
+            } else {
+              // 针对自动选择(auto)字幕状态，尝试从可用列表中读取实际对应的第一条物理轨
+              if (id == 'auto') {
+                try {
+                  final List<dynamic> availableSubs = state.tracks.subtitle;
+                  final realTracks = availableSubs.where((t) => t.id != 'no' && t.id != 'auto').toList();
+                  if (realTracks.isNotEmpty) {
+                    final realTrack = realTracks.first;
+                    final String? rTitle = realTrack.title;
+                    final String? rLang = realTrack.language;
+                    if (isNotEmpty(rTitle) || isNotEmpty(rLang)) {
+                      final parts = [
+                        if (isNotEmpty(rTitle)) rTitle!.trim(),
+                        if (isNotEmpty(rLang)) '[$rLang]',
+                      ];
+                      subtitleTrackInfo = "${parts.join(' ')} (自动)";
+                    } else {
+                      subtitleTrackInfo = "默认字幕 (ID: ${realTrack.id})";
+                    }
+                  } else {
+                    subtitleTrackInfo = "自动选择";
+                  }
+                } catch (_) {
+                  subtitleTrackInfo = "自动选择";
+                }
+              } else {
+                subtitleTrackInfo = "字幕 $id";
+              }
+            }
+          } else {
+            subtitleTrackInfo = "无字幕";
+          }
+        }
+      }
     } catch (_) {
-      // 防止某些低版本或特殊源由于属性不存在导致崩溃
+      // 降级容错
     }
 
     return SizedBox(
