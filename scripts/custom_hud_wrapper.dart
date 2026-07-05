@@ -150,7 +150,7 @@ class _CustomHudWrapperState extends State<CustomHudWrapper> {
       },
     );
 
-    // 挂载到全局顶层 Overlay 画布中
+    // 挂载到全局顶层 Overlay 画书中
     try {
       Overlay.of(context, rootOverlay: true).insert(_overlayEntry!);
     } catch (e) {
@@ -409,6 +409,58 @@ class _CustomHudWrapperState extends State<CustomHudWrapper> {
                     _buildSpeedButton(player, 1.5, "1.5x"),
                     const SizedBox(width: 4),
                     _buildSpeedButton(player, 2.0, "2.0x"),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          
+          // 4. 音量控制行：提供滑动条和百分比显示
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "音量调节:",
+                  style: TextStyle(color: Colors.white54, fontSize: 11),
+                ),
+                Row(
+                  children: [
+                    const Icon(Icons.volume_up, color: Colors.white54, size: 12),
+                    const SizedBox(width: 4),
+                    SizedBox(
+                      width: 100,
+                      height: 18,
+                      child: SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          trackHeight: 2.0,
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.0),
+                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 10.0),
+                          activeTrackColor: Colors.cyanAccent,
+                          inactiveTrackColor: Colors.white24,
+                          thumbColor: Colors.cyanAccent,
+                        ),
+                        child: Slider(
+                          value: player.state.volume.clamp(0.0, 100.0),
+                          min: 0.0,
+                          max: 100.0,
+                          onChanged: (val) async {
+                            await player.setVolume(val);
+                            _overlayEntry?.markNeedsBuild(); // 触发即时更新拖动和状态显示
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    SizedBox(
+                      width: 32,
+                      child: Text(
+                        "${player.state.volume.clamp(0.0, 100.0).round()}%",
+                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500),
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
                   ],
                 ),
               ],
