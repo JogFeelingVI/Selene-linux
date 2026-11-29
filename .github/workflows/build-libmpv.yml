@@ -1,0 +1,44 @@
+name: Build libmpv for Linux
+
+on:
+  workflow_dispatch: # 支持手动点击触发编译
+
+jobs:
+  build:
+    runs-on: ubuntu-latest # 使用云端 Linux 环境编译
+    steps:
+      - name: 安装编译依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git meson ninja-build pkg-config \
+            libavcodec-dev libavformat-dev libavutil-dev libswscale-dev \
+            libavfilter-dev libswresample-dev libass-dev libplacebo-dev
+
+      - name: 拉取 mpv 源码
+        run: |
+          git clone --depth 1 https://github.com
+
+      - name: 编译 libmpv（仅库文件）
+        working-directory: mpv
+        run: |
+          meson setup build \
+            -Dlibmpv=true \
+            -Dcplayer=false \
+            -Dtests=false \
+            --prefix=/tmp/mpv-out
+          ninja -C build
+          ninja -C build install
+
+      - name: 打包编译产物
+        run: |
+          mkdir -p dist
+          # 复制生成的动态库及软链接
+          cp -P /tmp/mpv-out/lib/*/libmpv.so* dist/ || cp -P /tmp/mpv-out/lib/libmpv.so* dist/
+          # 如果开发需要头文件，取消下面这行的注释
+          # cp -r /tmp/mpv-out/include dist/
+
+      - name: 上传下载产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: libmpv-linux-x86_64
+          path: dist/
