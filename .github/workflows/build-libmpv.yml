@@ -28,10 +28,15 @@ jobs:
           ninja -C build
           ninja -C build install
 
-      - name: 打包编译产物
+      - name: 打包编译产物及缺失依赖
         run: |
           mkdir -p dist
+          # 1. 复制 libmpv
           cp -P /tmp/mpv-out/lib/libmpv.so* dist/
+          # 2. 复制容器里的 libplacebo 和 libsndio（使用 -L 直接复制实体文件，省去软链接麻烦）
+          cp -L /usr/lib/libplacebo.so.387 dist/
+          cp -L /usr/lib/libsndio.so.9 dist/
+
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
