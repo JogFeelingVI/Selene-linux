@@ -16,7 +16,7 @@ jobs:
 
       - name: 拉取 mpv 源码
         run: |
-          git clone --depth 1 https://github.com
+          git clone --depth 1 https://github.com/mpv-player/mpv.git
 
       - name: 编译 libmpv（仅库文件）
         working-directory: mpv
