@@ -1,24 +1,23 @@
-name: Build libmpv for Linux
+name: Build libmpv for Manjaro
 
 on:
-  workflow_dispatch: # 支持手动点击触发编译
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-latest # 使用云端 Linux 环境编译
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest # 使用 Arch 容器，软件包版本最新且完美兼容 Manjaro
     steps:
-      - name: 安装编译依赖
+      - name: 更新系统并安装编译依赖
         run: |
-          sudo apt-get update
-          sudo apt-get install -y git meson ninja-build pkg-config \
-            libavcodec-dev libavformat-dev libavutil-dev libswscale-dev \
-            libavfilter-dev libswresample-dev libass-dev libplacebo-dev
+          pacman -Syu --noconfirm git meson ninja gcc pkgconf ffmpeg libass libplacebo
 
       - name: 拉取 mpv 源码
         run: |
           git clone --depth 1 https://github.com/mpv-player/mpv.git
 
-      - name: 编译 libmpv（仅库文件）
+      - name: 编译 libmpv
         working-directory: mpv
         run: |
           meson setup build \
@@ -32,13 +31,10 @@ jobs:
       - name: 打包编译产物
         run: |
           mkdir -p dist
-          # 复制生成的动态库及软链接
-          cp -P /tmp/mpv-out/lib/*/libmpv.so* dist/ || cp -P /tmp/mpv-out/lib/libmpv.so* dist/
-          # 如果开发需要头文件，取消下面这行的注释
-          # cp -r /tmp/mpv-out/include dist/
+          cp -P /tmp/mpv-out/lib/libmpv.so* dist/
 
-      - name: 上传下载产物
+      - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
-          name: libmpv-linux-x86_64
+          name: libmpv-manjaro-x86_64
           path: dist/
